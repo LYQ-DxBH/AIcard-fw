@@ -3,7 +3,9 @@
 # 用法: curl -fsSL https://raw.githubusercontent.com/LYQ-DxBH/AIcard-fw/main/flash.sh | bash
 set -uo pipefail
 
-FW_URL="https://github.com/LYQ-DxBH/AIcard-fw/releases/download/v1/custom_app.bin"
+ASSET="${AICARD_ASSET:-custom_app.bin}"
+FW_URL="https://github.com/LYQ-DxBH/AIcard-fw/releases/download/v1/${ASSET}"
+echo "firmware asset: ${ASSET}"
 ESP_VER="5.7.0"
 WORK="$HOME/aicard-flash"
 mkdir -p "$WORK" && cd "$WORK" || exit 1
@@ -31,10 +33,10 @@ echo "esptool=$ES"
 "$ES" version 2>&1 | head -3
 
 echo "--- firmware ---"
-curl -fL --retry 3 -o custom_app.bin "$FW_URL" || echo "FW_DOWNLOAD_FAILED"
-ls -l custom_app.bin 2>/dev/null
-shasum -a 256 custom_app.bin 2>/dev/null
-"$ES" image-info custom_app.bin 2>&1 | head -20
+curl -fL --retry 3 -o "$ASSET" "$FW_URL" || echo "FW_DOWNLOAD_FAILED"
+ls -l "$ASSET" 2>/dev/null
+shasum -a 256 "$ASSET" 2>/dev/null
+"$ES" image-info "$ASSET" 2>&1 | head -20
 
 echo "--- device ---"
 ls /dev/cu.usbmodem* 2>/dev/null
@@ -47,11 +49,11 @@ if [ -z "$PORT" ]; then
 fi
 
 echo "--- flashing 0x10000 ---"
-"$ES" --port "$PORT" --chip esp32c3 --baud 921600 write-flash 0x10000 custom_app.bin
+"$ES" --port "$PORT" --chip esp32c3 --baud 921600 write-flash 0x10000 "$ASSET"
 echo "flash_exit=$?"
 
 echo "--- verify ---"
-"$ES" --port "$PORT" --chip esp32c3 verify-flash 0x10000 custom_app.bin 2>&1 | tail -6 || true
+"$ES" --port "$PORT" --chip esp32c3 verify-flash 0x10000 "$ASSET" 2>&1 | tail -6 || true
 
 echo "--- reset ---"
 "$ES" --port "$PORT" --chip esp32c3 --after hard-reset flash-id 2>&1 | tail -3
